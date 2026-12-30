@@ -1,0 +1,31 @@
+# Build outputs, local measurements, and release archives
+/build/
+/dist/
+.build/
+DerivedData/
+*.app/
+*.dSYM/
+*.xcresult/
+
+# Developer settings and macOS metadata
+.DS_Store
+._*
+xcuserdata/
+*.xcuserstate
+.swiftpm/
+.env
+.env.*
+!.env.example
+*.p12
+*.p8
+*.mobileprovision
+*.provisionprofile
+
+# Local audio used with the offline music checker
+*.wav
+*.aif
+*.aiff
+*.mp3
+*.m4a
+*.flac
+*.caf

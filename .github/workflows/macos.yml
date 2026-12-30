@@ -1,0 +1,31 @@
+name: macOS build and tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Build and package the app
+        run: make package
+      - name: Verify the downloaded bundle layout and signature
+        working-directory: dist
+        run: |
+          shasum -a 256 -c *.sha256
+          ditto -x -k Overtone-*.zip extracted
+          codesign --verify --deep --strict extracted/Overtone.app
+      - name: Test audio analysis and buffering
+        run: make test
+      - name: Stress test beat detection
+        run: make stress

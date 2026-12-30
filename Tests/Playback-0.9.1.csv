@@ -1,0 +1,217 @@
+passage,duration_ms,sensitivity_percent,reference,version,matched_close,close,matched_all,all_peaks,unmatched,rapid_unmatched,double_matches,absolute_offset_sum_ms
+Shared 1,14880,160,bass_top_5,0.9,0,0,11,13,31,13,0,188
+Shared 1,14880,160,bass_top_5,0.8,0,0,11,13,28,9,0,194
+Shared 1,14880,160,bass_top_5,0.9.1,0,0,12,13,31,16,0,247
+Shared 1,14880,160,bass_top_15,0.9,7,11,22,32,20,7,0,421
+Shared 1,14880,160,bass_top_15,0.8,8,11,22,32,17,3,0,422
+Shared 1,14880,160,bass_top_15,0.9.1,7,11,22,32,21,11,0,441
+Shared 1,14880,160,bass_top_5_plus_percussion,0.9,5,10,18,25,24,8,0,380
+Shared 1,14880,160,bass_top_5_plus_percussion,0.8,6,10,19,25,20,8,0,469
+Shared 1,14880,160,bass_top_5_plus_percussion,0.9.1,8,10,22,25,21,7,0,486
+Shared 1,14880,150,bass_top_5,0.9,0,0,11,13,31,13,0,188
+Shared 1,14880,150,bass_top_5,0.8,0,0,11,13,28,9,0,193
+Shared 1,14880,150,bass_top_5,0.9.1,0,0,12,13,31,16,0,247
+Shared 1,14880,150,bass_top_15,0.9,7,11,22,32,20,7,0,420
+Shared 1,14880,150,bass_top_15,0.8,8,11,22,32,17,3,0,420
+Shared 1,14880,150,bass_top_15,0.9.1,7,11,22,32,21,11,0,440
+Shared 1,14880,150,bass_top_5_plus_percussion,0.9,5,10,18,25,24,8,0,380
+Shared 1,14880,150,bass_top_5_plus_percussion,0.8,6,10,19,25,20,8,0,468
+Shared 1,14880,150,bass_top_5_plus_percussion,0.9.1,8,10,22,25,21,7,0,486
+Shared 2,14880,160,bass_top_5,0.9,2,2,14,14,30,9,1,273
+Shared 2,14880,160,bass_top_5,0.8,2,2,14,14,29,9,0,307
+Shared 2,14880,160,bass_top_5,0.9.1,2,2,13,14,32,11,0,228
+Shared 2,14880,160,bass_top_15,0.9,15,20,31,38,13,3,1,509
+Shared 2,14880,160,bass_top_15,0.8,14,20,31,38,12,2,0,569
+Shared 2,14880,160,bass_top_15,0.9.1,14,20,29,38,16,6,0,575
+Shared 2,14880,160,bass_top_5_plus_percussion,0.9,6,9,16,27,28,8,1,296
+Shared 2,14880,160,bass_top_5_plus_percussion,0.8,5,9,14,27,29,9,0,307
+Shared 2,14880,160,bass_top_5_plus_percussion,0.9.1,7,9,22,27,23,8,0,457
+Shared 2,14880,150,bass_top_5,0.9,2,2,14,14,31,9,1,274
+Shared 2,14880,150,bass_top_5,0.8,2,2,14,14,28,7,0,308
+Shared 2,14880,150,bass_top_5,0.9.1,2,2,13,14,31,11,0,229
+Shared 2,14880,150,bass_top_15,0.9,15,20,32,38,13,3,1,504
+Shared 2,14880,150,bass_top_15,0.8,13,20,30,38,12,2,0,529
+Shared 2,14880,150,bass_top_15,0.9.1,14,20,29,38,15,6,0,576
+Shared 2,14880,150,bass_top_5_plus_percussion,0.9,6,9,16,27,29,8,1,297
+Shared 2,14880,150,bass_top_5_plus_percussion,0.8,5,9,14,27,28,7,0,308
+Shared 2,14880,150,bass_top_5_plus_percussion,0.9.1,7,9,22,27,22,8,0,433
+Silk,14960,160,bass_top_5,0.9,4,6,18,21,18,4,0,351
+Silk,14960,160,bass_top_5,0.8,6,6,18,21,17,3,0,400
+Silk,14960,160,bass_top_5,0.9.1,5,6,18,21,29,12,0,503
+Silk,14960,160,bass_top_15,0.9,6,13,20,33,16,4,0,354
+Silk,14960,160,bass_top_15,0.8,7,13,20,33,15,3,0,431
+Silk,14960,160,bass_top_15,0.9.1,10,13,22,33,25,8,0,594
+Silk,14960,160,bass_top_5_plus_percussion,0.9,6,10,18,27,18,4,0,351
+Silk,14960,160,bass_top_5_plus_percussion,0.8,8,10,18,27,17,3,0,400
+Silk,14960,160,bass_top_5_plus_percussion,0.9.1,9,10,23,27,24,8,0,628
+Silk,14960,150,bass_top_5,0.9,4,6,18,21,18,4,0,351
+Silk,14960,150,bass_top_5,0.8,6,6,18,21,17,3,0,400
+Silk,14960,150,bass_top_5,0.9.1,5,6,18,21,29,12,0,503
+Silk,14960,150,bass_top_15,0.9,6,13,20,33,16,4,0,354
+Silk,14960,150,bass_top_15,0.8,7,13,20,33,15,3,0,431
+Silk,14960,150,bass_top_15,0.9.1,10,13,23,33,24,8,0,596
+Silk,14960,150,bass_top_5_plus_percussion,0.9,6,10,18,27,18,4,0,351
+Silk,14960,150,bass_top_5_plus_percussion,0.8,8,10,18,27,17,3,0,400
+Silk,14960,150,bass_top_5_plus_percussion,0.9.1,9,10,23,27,24,8,0,628
+Starfield,14880,160,bass_top_5,0.9,2,4,19,22,18,6,0,223
+Starfield,14880,160,bass_top_5,0.8,2,4,18,22,13,6,0,212
+Starfield,14880,160,bass_top_5,0.9.1,2,4,17,22,28,12,0,405
+Starfield,14880,160,bass_top_15,0.9,15,22,29,39,8,2,0,350
+Starfield,14880,160,bass_top_15,0.8,12,22,24,39,7,3,0,303
+Starfield,14880,160,bass_top_15,0.9.1,12,22,26,39,19,10,0,576
+Starfield,14880,160,bass_top_5_plus_percussion,0.9,3,8,20,26,17,6,0,225
+Starfield,14880,160,bass_top_5_plus_percussion,0.8,4,8,20,26,11,5,0,241
+Starfield,14880,160,bass_top_5_plus_percussion,0.9.1,6,8,21,26,24,10,0,486
+Starfield,14880,150,bass_top_5,0.9,2,4,19,22,17,5,0,226
+Starfield,14880,150,bass_top_5,0.8,2,4,19,22,12,5,0,265
+Starfield,14880,150,bass_top_5,0.9.1,2,4,17,22,27,11,0,405
+Starfield,14880,150,bass_top_15,0.9,15,22,28,39,8,1,0,332
+Starfield,14880,150,bass_top_15,0.8,12,22,25,39,6,2,0,344
+Starfield,14880,150,bass_top_15,0.9.1,12,22,25,39,19,9,0,555
+Starfield,14880,150,bass_top_5_plus_percussion,0.9,3,8,20,26,16,5,0,228
+Starfield,14880,150,bass_top_5_plus_percussion,0.8,5,8,21,26,10,4,0,294
+Starfield,14880,150,bass_top_5_plus_percussion,0.9.1,6,8,21,26,23,10,0,486
+Kaleidoscope,14920,160,bass_top_5,0.9,8,8,22,22,27,3,0,387
+Kaleidoscope,14920,160,bass_top_5,0.8,8,8,20,22,22,3,0,380
+Kaleidoscope,14920,160,bass_top_5,0.9.1,7,8,21,22,26,4,0,469
+Kaleidoscope,14920,160,bass_top_15,0.9,18,19,42,45,7,1,0,750
+Kaleidoscope,14920,160,bass_top_15,0.8,16,19,33,45,9,2,0,586
+Kaleidoscope,14920,160,bass_top_15,0.9.1,17,19,40,45,7,1,0,865
+Kaleidoscope,14920,160,bass_top_5_plus_percussion,0.9,10,13,22,27,27,3,0,387
+Kaleidoscope,14920,160,bass_top_5_plus_percussion,0.8,10,13,21,27,21,3,0,434
+Kaleidoscope,14920,160,bass_top_5_plus_percussion,0.9.1,10,13,23,27,24,3,0,529
+Kaleidoscope,14920,150,bass_top_5,0.9,8,8,22,22,27,3,0,387
+Kaleidoscope,14920,150,bass_top_5,0.8,8,8,20,22,22,3,0,380
+Kaleidoscope,14920,150,bass_top_5,0.9.1,7,8,21,22,26,4,0,469
+Kaleidoscope,14920,150,bass_top_15,0.9,18,19,42,45,7,1,0,721
+Kaleidoscope,14920,150,bass_top_15,0.8,16,19,33,45,9,2,0,586
+Kaleidoscope,14920,150,bass_top_15,0.9.1,17,19,40,45,7,1,0,836
+Kaleidoscope,14920,150,bass_top_5_plus_percussion,0.9,10,13,22,27,27,3,0,387
+Kaleidoscope,14920,150,bass_top_5_plus_percussion,0.8,10,13,21,27,21,3,0,434
+Kaleidoscope,14920,150,bass_top_5_plus_percussion,0.9.1,10,13,23,27,24,3,0,529
+Spectrum,14920,160,bass_top_5,0.9,0,0,2,8,3,0,0,20
+Spectrum,14920,160,bass_top_5,0.8,0,0,3,8,17,4,0,30
+Spectrum,14920,160,bass_top_5,0.9.1,0,0,2,8,3,0,0,20
+Spectrum,14920,160,bass_top_15,0.9,0,23,2,44,3,0,0,20
+Spectrum,14920,160,bass_top_15,0.8,12,23,18,44,2,0,0,136
+Spectrum,14920,160,bass_top_15,0.9.1,0,23,2,44,3,0,0,20
+Spectrum,14920,160,bass_top_5_plus_percussion,0.9,0,3,3,18,2,0,0,20
+Spectrum,14920,160,bass_top_5_plus_percussion,0.8,0,3,4,18,16,4,0,55
+Spectrum,14920,160,bass_top_5_plus_percussion,0.9.1,0,3,3,18,2,0,0,20
+Spectrum,14920,150,bass_top_5,0.9,0,0,2,8,3,0,0,20
+Spectrum,14920,150,bass_top_5,0.8,0,0,3,8,17,4,0,30
+Spectrum,14920,150,bass_top_5,0.9.1,0,0,2,8,3,0,0,20
+Spectrum,14920,150,bass_top_15,0.9,0,23,2,44,3,0,0,20
+Spectrum,14920,150,bass_top_15,0.8,12,23,18,44,2,0,0,142
+Spectrum,14920,150,bass_top_15,0.9.1,0,23,2,44,3,0,0,20
+Spectrum,14920,150,bass_top_5_plus_percussion,0.9,0,3,3,18,2,0,0,20
+Spectrum,14920,150,bass_top_5_plus_percussion,0.8,0,3,4,18,16,4,0,54
+Spectrum,14920,150,bass_top_5_plus_percussion,0.9.1,0,3,3,18,2,0,0,20
+Horizon,14920,160,bass_top_5,0.9,2,2,16,19,13,6,0,306
+Horizon,14920,160,bass_top_5,0.8,1,2,14,19,27,11,0,332
+Horizon,14920,160,bass_top_5,0.9.1,2,2,16,19,11,6,0,306
+Horizon,14920,160,bass_top_15,0.9,3,6,18,42,11,6,0,334
+Horizon,14920,160,bass_top_15,0.8,3,6,25,42,16,9,0,529
+Horizon,14920,160,bass_top_15,0.9.1,3,6,17,42,10,6,0,319
+Horizon,14920,160,bass_top_5_plus_percussion,0.9,5,11,18,35,11,6,0,403
+Horizon,14920,160,bass_top_5_plus_percussion,0.8,7,11,20,35,21,10,0,503
+Horizon,14920,160,bass_top_5_plus_percussion,0.9.1,5,11,17,35,10,6,0,361
+Horizon,14920,150,bass_top_5,0.9,2,2,16,19,11,6,0,305
+Horizon,14920,150,bass_top_5,0.8,1,2,14,19,27,11,0,331
+Horizon,14920,150,bass_top_5,0.9.1,2,2,16,19,10,6,0,305
+Horizon,14920,150,bass_top_15,0.9,3,6,16,42,11,6,0,305
+Horizon,14920,150,bass_top_15,0.8,3,6,25,42,16,9,0,526
+Horizon,14920,150,bass_top_15,0.9.1,3,6,16,42,10,6,0,305
+Horizon,14920,150,bass_top_5_plus_percussion,0.9,5,11,17,35,10,6,0,360
+Horizon,14920,150,bass_top_5_plus_percussion,0.8,7,11,20,35,21,10,0,507
+Horizon,14920,150,bass_top_5_plus_percussion,0.9.1,5,11,17,35,9,6,0,360
+Eclipse,14920,160,bass_top_5,0.9,4,6,13,16,28,15,0,228
+Eclipse,14920,160,bass_top_5,0.8,2,6,11,16,43,22,0,128
+Eclipse,14920,160,bass_top_5,0.9.1,4,6,13,16,27,14,0,324
+Eclipse,14920,160,bass_top_15,0.9,8,12,20,28,21,11,0,276
+Eclipse,14920,160,bass_top_15,0.8,6,12,19,28,35,17,0,224
+Eclipse,14920,160,bass_top_15,0.9.1,8,12,19,28,21,10,0,372
+Eclipse,14920,160,bass_top_5_plus_percussion,0.9,5,8,14,25,27,15,0,228
+Eclipse,14920,160,bass_top_5_plus_percussion,0.8,3,8,13,25,41,20,0,202
+Eclipse,14920,160,bass_top_5_plus_percussion,0.9.1,4,8,16,25,24,13,0,378
+Eclipse,14920,150,bass_top_5,0.9,4,6,13,16,27,15,0,228
+Eclipse,14920,150,bass_top_5,0.8,2,6,11,16,42,22,0,131
+Eclipse,14920,150,bass_top_5,0.9.1,4,6,13,16,26,14,0,324
+Eclipse,14920,150,bass_top_15,0.9,8,12,20,28,20,11,0,278
+Eclipse,14920,150,bass_top_15,0.8,6,12,19,28,34,17,0,228
+Eclipse,14920,150,bass_top_15,0.9.1,8,12,19,28,20,10,0,374
+Eclipse,14920,150,bass_top_5_plus_percussion,0.9,5,8,14,25,26,15,0,228
+Eclipse,14920,150,bass_top_5_plus_percussion,0.8,3,8,13,25,40,20,0,204
+Eclipse,14920,150,bass_top_5_plus_percussion,0.9.1,4,8,16,25,23,13,0,378
+Shared 3,14960,160,bass_top_5,0.9,6,6,20,21,35,18,0,415
+Shared 3,14960,160,bass_top_5,0.8,6,6,21,21,39,22,0,471
+Shared 3,14960,160,bass_top_5,0.9.1,6,6,20,21,31,17,0,370
+Shared 3,14960,160,bass_top_15,0.9,22,25,38,43,17,7,0,728
+Shared 3,14960,160,bass_top_15,0.8,24,25,41,43,19,9,0,817
+Shared 3,14960,160,bass_top_15,0.9.1,22,25,37,43,14,6,0,719
+Shared 3,14960,160,bass_top_5_plus_percussion,0.9,8,11,22,31,33,17,0,494
+Shared 3,14960,160,bass_top_5_plus_percussion,0.8,8,11,22,31,38,22,0,525
+Shared 3,14960,160,bass_top_5_plus_percussion,0.9.1,9,11,25,31,26,15,0,517
+Shared 3,14960,150,bass_top_5,0.9,6,6,20,21,35,18,0,411
+Shared 3,14960,150,bass_top_5,0.8,6,6,21,21,39,22,0,470
+Shared 3,14960,150,bass_top_5,0.9.1,6,6,20,21,31,17,0,367
+Shared 3,14960,150,bass_top_15,0.9,22,25,38,43,17,7,0,724
+Shared 3,14960,150,bass_top_15,0.8,24,25,41,43,19,9,0,816
+Shared 3,14960,150,bass_top_15,0.9.1,22,25,37,43,14,6,0,714
+Shared 3,14960,150,bass_top_5_plus_percussion,0.9,8,11,22,31,33,17,0,490
+Shared 3,14960,150,bass_top_5_plus_percussion,0.8,8,11,22,31,38,22,0,524
+Shared 3,14960,150,bass_top_5_plus_percussion,0.9.1,9,11,25,31,26,15,0,514
+Shared 4,14960,160,bass_top_5,0.9,6,6,20,20,28,10,0,425
+Shared 4,14960,160,bass_top_5,0.8,6,6,20,20,28,10,0,425
+Shared 4,14960,160,bass_top_5,0.9.1,6,6,20,20,28,10,0,425
+Shared 4,14960,160,bass_top_15,0.9,18,18,37,40,11,4,0,673
+Shared 4,14960,160,bass_top_15,0.8,18,18,37,40,11,4,0,673
+Shared 4,14960,160,bass_top_15,0.9.1,18,18,37,40,11,4,0,673
+Shared 4,14960,160,bass_top_5_plus_percussion,0.9,8,9,21,23,27,10,0,431
+Shared 4,14960,160,bass_top_5_plus_percussion,0.8,8,9,21,23,27,10,0,431
+Shared 4,14960,160,bass_top_5_plus_percussion,0.9.1,8,9,21,23,27,10,0,431
+Shared 4,14960,150,bass_top_5,0.9,6,6,20,20,28,10,0,425
+Shared 4,14960,150,bass_top_5,0.8,6,6,20,20,28,10,0,425
+Shared 4,14960,150,bass_top_5,0.9.1,6,6,20,20,28,10,0,425
+Shared 4,14960,150,bass_top_15,0.9,18,18,37,40,11,4,0,673
+Shared 4,14960,150,bass_top_15,0.8,18,18,37,40,11,4,0,673
+Shared 4,14960,150,bass_top_15,0.9.1,18,18,37,40,11,4,0,673
+Shared 4,14960,150,bass_top_5_plus_percussion,0.9,8,9,21,23,27,10,0,431
+Shared 4,14960,150,bass_top_5_plus_percussion,0.8,8,9,21,23,27,10,0,431
+Shared 4,14960,150,bass_top_5_plus_percussion,0.9.1,8,9,21,23,27,10,0,431
+Shared 5,14960,160,bass_top_5,0.9,1,4,16,23,11,1,0,226
+Shared 5,14960,160,bass_top_5,0.8,1,4,5,23,2,0,0,79
+Shared 5,14960,160,bass_top_5,0.9.1,1,4,16,23,11,1,0,226
+Shared 5,14960,160,bass_top_15,0.9,2,13,24,49,3,1,0,429
+Shared 5,14960,160,bass_top_15,0.8,2,13,6,49,1,0,0,97
+Shared 5,14960,160,bass_top_15,0.9.1,2,13,24,49,3,1,0,429
+Shared 5,14960,160,bass_top_5_plus_percussion,0.9,3,13,17,31,10,1,0,240
+Shared 5,14960,160,bass_top_5_plus_percussion,0.8,2,13,6,31,1,0,0,94
+Shared 5,14960,160,bass_top_5_plus_percussion,0.9.1,3,13,17,31,10,1,0,240
+Shared 5,14960,150,bass_top_5,0.9,1,4,16,23,7,1,0,237
+Shared 5,14960,150,bass_top_5,0.8,1,4,5,23,2,0,0,79
+Shared 5,14960,150,bass_top_5,0.9.1,1,4,16,23,7,1,0,237
+Shared 5,14960,150,bass_top_15,0.9,2,13,20,49,3,1,0,373
+Shared 5,14960,150,bass_top_15,0.8,2,13,6,49,1,0,0,103
+Shared 5,14960,150,bass_top_15,0.9.1,2,13,20,49,3,1,0,373
+Shared 5,14960,150,bass_top_5_plus_percussion,0.9,3,13,16,31,7,1,0,237
+Shared 5,14960,150,bass_top_5_plus_percussion,0.8,2,13,6,31,1,0,0,88
+Shared 5,14960,150,bass_top_5_plus_percussion,0.9.1,3,13,16,31,7,1,0,237
+Shared 6,14980,160,bass_top_5,0.9,1,2,19,20,6,0,0,318
+Shared 6,14980,160,bass_top_5,0.8,1,2,18,20,9,0,0,360
+Shared 6,14980,160,bass_top_5,0.9.1,1,2,19,20,6,0,0,329
+Shared 6,14980,160,bass_top_15,0.9,2,5,19,33,6,0,0,318
+Shared 6,14980,160,bass_top_15,0.8,3,5,22,33,5,0,0,423
+Shared 6,14980,160,bass_top_15,0.9.1,2,5,19,33,6,0,0,329
+Shared 6,14980,160,bass_top_5_plus_percussion,0.9,7,13,23,34,2,0,0,325
+Shared 6,14980,160,bass_top_5_plus_percussion,0.8,5,13,20,34,7,0,0,393
+Shared 6,14980,160,bass_top_5_plus_percussion,0.9.1,7,13,23,34,2,0,0,336
+Shared 6,14980,150,bass_top_5,0.9,1,2,19,20,6,0,0,318
+Shared 6,14980,150,bass_top_5,0.8,1,2,18,20,9,0,0,360
+Shared 6,14980,150,bass_top_5,0.9.1,1,2,19,20,6,0,0,329
+Shared 6,14980,150,bass_top_15,0.9,2,5,19,33,6,0,0,318
+Shared 6,14980,150,bass_top_15,0.8,3,5,22,33,5,0,0,423
+Shared 6,14980,150,bass_top_15,0.9.1,2,5,19,33,6,0,0,329
+Shared 6,14980,150,bass_top_5_plus_percussion,0.9,7,13,23,34,2,0,0,324
+Shared 6,14980,150,bass_top_5_plus_percussion,0.8,5,13,20,34,7,0,0,393
+Shared 6,14980,150,bass_top_5_plus_percussion,0.9.1,7,13,23,34,2,0,0,335

@@ -3,6 +3,7 @@ name: macOS build and tests
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
   workflow_dispatch:
 
@@ -17,6 +18,16 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+      - name: Check release version and architecture
+        if: github.event_name == 'push' && github.ref_type == 'tag' && github.event.deleted == false
+        run: |
+          version=$(plutil -extract CFBundleShortVersionString raw Resources/Info.plist)
+          if [[ "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "::error::Expected tag v$version to match Resources/Info.plist"
+            exit 1
+          fi
+          test "$(uname -m)" = arm64
+          grep -Fq "Overtone-$version-macOS-arm64.zip" RELEASE.md
       - name: Build and package the app
         run: make package
       - name: Verify the downloaded bundle layout and signature
@@ -29,3 +40,56 @@ jobs:
         run: make test
       - name: Stress test beat detection
         run: make stress
+      - name: Pass tested files to the release job
+        if: github.event_name == 'push' && github.ref_type == 'tag' && github.event.deleted == false
+        uses: actions/upload-artifact@v6
+        with:
+          name: macos-release
+          if-no-files-found: error
+          retention-days: 3
+          path: |
+            RELEASE.md
+            dist/Overtone-*.zip
+            dist/Overtone-*.zip.sha256
+
+  release:
+    if: github.event_name == 'push' && github.ref_type == 'tag' && github.event.deleted == false
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: macos-release
+      - name: Check package integrity
+        working-directory: dist
+        run: sha256sum --check *.sha256
+      - name: Publish Overtone on GitHub Releases
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const fs = require('node:fs');
+            const tag = process.env.GITHUB_REF_NAME;
+            const name = 'Overtone-' + tag.slice(1) + '-macOS-arm64.zip';
+            const assets = [name, name + '.sha256'].map(file => ({
+              name: file,
+              data: fs.readFileSync('dist/' + file)
+            }));
+            const { data: draft } = await github.rest.repos.createRelease({
+              ...context.repo,
+              tag_name: tag,
+              name: 'Overtone ' + tag,
+              body: fs.readFileSync('RELEASE.md', 'utf8'),
+              draft: true
+            });
+            const release = { ...context.repo, release_id: draft.id };
+            for (const asset of assets) {
+              await github.rest.repos.uploadReleaseAsset({ ...release, ...asset });
+            }
+            const { data: published } = await github.rest.repos.updateRelease({
+              ...release,
+              draft: false
+            });
+            core.info(published.html_url);

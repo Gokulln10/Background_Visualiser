@@ -12,7 +12,7 @@ Overtone turns the music playing on your Mac into six animated scenes. Bass, per
 
 The downloadable build runs on **Apple silicon Macs with macOS 14.2 or later**.
 
-1. Open **Releases** on the GitHub repository and download the ZIP ending in `macOS-arm64.zip` under **Assets**.
+1. Open [Releases](https://github.com/Gokulln10/Background_Visualiser/releases) and download the ZIP ending in `macOS-arm64.zip` under **Assets**.
 2. Unzip it, move **Overtone.app** to Applications and open it.
 3. Try **Preview** for a silent demo, or play music and click **Start listening**. Allow system audio access when macOS asks. Overtone analyses audio on your Mac and saves no recordings.
 4. Press **1–6** to choose a scene and **F** for full screen. Click **Listening** to stop audio analysis.
@@ -76,6 +76,18 @@ Run `make package` to build a separate release copy for the current architecture
 - `Sources/BeatTracker.swift` combines bass and percussion on one clock for all six scenes. It compares the current bass level with recent peaks, estimates typical fluctuations and looks for a dip and a renewed rise between attacks. Once it hears percussion, it raises the threshold for weak bass fluctuations and checks a separate 25 ms energy measurement for masked attacks. It also checks for repeated oscillations from sustained notes. The minimum beat interval is 88 ms. In a percussive mix, a new hit within 111 ms must have a strong rise in both bass measurements.
 - `Sources/Percussion.swift` looks for simultaneous rises around 830, 2,550 and 6,500 Hz. It filters out single tones and clicks and groups a drum edge with the slower bass rise. The last six intervals provide supporting evidence for repeated, half-length and double-length gaps. Timing support expires after a 900 ms gap. A separate check looks for repeating drum strikes even when bass notes fall between them. For a masked strike on this pattern, the percussion detector gives bass 27 ms to trigger the same pulse first. See the [live comparison](Tests/LiveResults.md) for results and limitations.
 - `Resources/Visuals.metal` contains the six fragment shaders. Scene previews in Resources are scaled copies of the simulated live renders.
+
+### Publish a release
+
+Update the version in `Resources/Info.plist` and the notes and ZIP filename in `RELEASE.md`. Commit those changes and push the release commit to `main`. From that commit, create and push a new version tag.
+
+```sh
+version=$(plutil -extract CFBundleShortVersionString raw Resources/Info.plist)
+git tag "v$version"
+git push origin "v$version"
+```
+
+Follow the tag run in [Actions](https://github.com/Gokulln10/Background_Visualiser/actions/workflows/macos.yml). Once the package and tests pass, the workflow creates a draft, uploads the app ZIP and its checksum, then publishes the release. A regular push to `main` runs checks only.
 
 ### Check a local music file
 

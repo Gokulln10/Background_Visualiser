@@ -28,14 +28,62 @@ enum Render {
             return bytes
         }
 
+        let palettes = Palette.all
+        precondition(Set(palettes.map(\.id)).count == palettes.count, "Saved palette names must be unique")
+        var paletteFrames = Set<[UInt8]>()
+        for palette in palettes {
+            precondition(palette.colors.count == 4, "\(palette.name) needs four colour stops")
+            let frame = try draw(.silk, Features(), time: 2.5, palette: palette)
+            let distinct = paletteFrames.insert(frame).inserted
+            precondition(distinct, "\(palette.name) rendered the same as another palette")
+        }
+
         let shortcuts = SceneStyle.allCases.map(\.shortcut)
-        precondition(shortcuts.allSatisfy { $0.count == 1 } && Set(shortcuts).count == shortcuts.count,
-                     "Scene shortcuts must be unique single keys")
-        for scene in SceneStyle.allCases {
+        precondition(shortcuts.allSatisfy { $0.count == 1 && $0 == $0.lowercased() }
+                     && Set(shortcuts).count == shortcuts.count && Set(shortcuts).isDisjoint(with: ["f", "p", " "]),
+                     "Scene shortcuts must be unique single keys that do not mask player controls")
+        func checkMotion(_ scene: SceneStyle, input: Features, reference: [UInt8]) throws {
+            func movement(after dt: Float) throws -> Int {
+                let frame = try draw(scene, input, time: 2.5 + dt, palette: .lunar)
+                return stride(from: 1, to: frame.count, by: 4).reduce(0) {
+                    $0 + abs(Int(frame[$1]) - Int(reference[$1]))
+                }
+            }
+            let step = try movement(after: 1.0 / 60)
+            let drift = try movement(after: 0.5)
+            precondition(step > 0 && drift > 2*step && drift > width*height*3,
+                         "\(scene.name) should move continuously")
+        }
+
+        precondition(SceneStyle.delta.advanced(by: 1) == .silk && SceneStyle.silk.advanced(by: -1) == .delta)
+        precondition(SceneStyle.orbit.advanced(by: -1) == .ambientBloom && SceneStyle.ambientBloom.advanced(by: 1) == .orbit)
+        precondition(SceneStyle.vortex.advanced(by: 1) == .ambientSilk)
+        let variants = SceneStyle.ambient.filter { $0.artwork != $0 }
+        precondition(variants.map(\.artwork) == [.silk, .abstract, .wildfire, .bloom])
+        precondition(variants.allSatisfy { SceneStyle.reactive.contains($0.artwork) && $0.signaturePalette != nil })
+        for scene in SceneStyle.ambient {
+            let still = try draw(scene, Features(), time: 2.5, palette: .lunar)
+            try checkMotion(scene, input: Features(), reference: still)
+            var loud = Features()
+            loud.bands = [Float](repeating: 1, count: Features.bandCount)
+            loud.bass = 1; loud.mids = 1; loud.treble = 1
+            loud.midHit = 1; loud.highHit = 1
+            for age: Float in [0.02, 0.17] {
+                loud.setKick(age: age, strength: 1)
+                let frame = try draw(scene, loud, time: 2.5, palette: .lunar, intensity: 1.75)
+                precondition(frame == still, "\(scene.name) must not respond to audio or intensity")
+            }
+            let recoloured = try draw(scene, Features(), time: 2.5, palette: .iris)
+            precondition(recoloured != still, "\(scene.name) ignored the palette")
+            print(scene.name, "moves in silence and ignores audio")
+        }
+
+        for scene in SceneStyle.reactive {
             // Freeze the clock so any differences come from the audio alone.
             let lunar = Palette.lunar
             let reference = try draw(scene, Features(), time: 2.5, palette: lunar)
-            if [.resonance, .abstract, .strata, .bloom, .wildfire, .riptide].contains(scene) {
+            if [.resonance, .abstract, .strata, .bloom, .wildfire, .riptide,
+                .rotor, .gateway, .beacons, .delta].contains(scene) {
                 // Hold energy steady and move the active frequency bands.
                 var notes = Features()
                 notes.mids = 0.42
@@ -47,18 +95,8 @@ enum Render {
                     $0 + (abs(Int(low[$1]) - Int(high[$1])) > 8 ? 1 : 0)
                 }
                 precondition(changed > width*height/100, "\(scene.name) lost its frequency response")
-                if scene == .riptide {
-                    // A sustained chord should flow between kicks, not jump to a new pattern.
-                    func movement(after dt: Float) throws -> Int {
-                        let frame = try draw(scene, notes, time: 2.5 + dt, palette: lunar)
-                        return stride(from: 1, to: high.count, by: 4).reduce(0) {
-                            $0 + abs(Int(frame[$1]) - Int(high[$1]))
-                        }
-                    }
-                    let step = try movement(after: 1.0 / 60)
-                    let drift = try movement(after: 0.5)
-                    precondition(step > 0 && drift > 2*step && drift > width*height*3,
-                                 "Riptide should flow continuously with a held note")
+                if [.riptide, .rotor, .gateway, .beacons, .delta].contains(scene) {
+                    try checkMotion(scene, input: notes, reference: high)
                 }
                 let recoloured = try draw(scene, notes, time: 2.5, palette: .iris)
                 precondition(recoloured != high, "\(scene.name) ignored the palette")
@@ -102,9 +140,12 @@ enum Render {
                 precondition(strong > width*height && strong > subtle,
                              "Missing or flat reaction in \(scene.name), band \(channel)")
             }
+        }
+
+        for scene in SceneStyle.allCases {
             for live in [false, true] {
                 var features = Features()
-                if live {
+                if live && !scene.isAmbient {
                     features.bass = 0.78; features.mids = 0.46; features.treble = 0.38; features.beat = 0.54
                     features.midHit = 0.25; features.highHit = 0.19
                     features.waveAge = 0.065; features.waveStrength = 0.81

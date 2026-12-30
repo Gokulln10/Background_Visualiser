@@ -1,7 +1,7 @@
 import SwiftUI
 import AppKit
 
-final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuItemValidation {
     let player = Player()
     var window: NSWindow!
     private var monitor: Any?
@@ -39,6 +39,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 return event
             }
             window.makeKeyAndOrderFront(nil)
+            player.interact()
             NSApp.activate(ignoringOtherApps: true)
         } catch {
             NSAlert(error: error).runModal()
@@ -59,7 +60,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         default:
             let key = event.charactersIgnoringModifiers?.lowercased() ?? ""
             if let scene = SceneStyle.allCases.first(where: { $0.shortcut == key }) { player.select(scene) }
-            else if key == " " { if !event.isARepeat { player.listen() } }
+            else if key == " " { if !event.isARepeat { player.togglePlayback() } }
             else if key == "p" { if !event.isARepeat { player.preview() } }
             else if key == "f" { if !event.isARepeat { window.toggleFullScreen(nil) } }
             else { return false }
@@ -77,10 +78,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         app.addItem(withTitle: "Quit Overtone", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         let view = NSMenu(title: "View")
         main.addItem(withTitle: "", action: nil, keyEquivalent: "").submenu = view
-        for scene in SceneStyle.allCases {
-            let item = view.addItem(withTitle: scene.name, action: #selector(selectScene(_:)), keyEquivalent: scene.shortcut)
-            item.target = self
-            item.tag = scene.id
+        for (title, options) in [("Reactive", SceneStyle.reactive), ("Ambient", SceneStyle.ambient)] {
+            view.addItem(.sectionHeader(title: title))
+            for scene in options {
+                let item = view.addItem(withTitle: scene.name, action: #selector(selectScene(_:)), keyEquivalent: scene.shortcut)
+                // Use the plain letter for variants; leave Command-W and Command-M to the window.
+                if scene.artwork != scene { item.keyEquivalentModifierMask = [] }
+                item.target = self
+                item.tag = scene.id
+            }
         }
         view.addItem(.separator())
         let full = view.addItem(withTitle: "Toggle Full Screen", action: #selector(NSWindow.toggleFullScreen(_:)), keyEquivalent: "f")
@@ -95,6 +101,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     @objc func selectScene(_ sender: NSMenuItem) { player.select(SceneStyle(rawValue: sender.tag)!) }
     @objc func testAudio() { player.checkAudio() }
+    func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        item.action != #selector(testAudio) || !player.scene.isAmbient
+    }
 
     func windowDidEnterFullScreen(_ notification: Notification) { player.fullScreen = true; player.interact() }
     func windowDidExitFullScreen(_ notification: Notification) { player.fullScreen = false; player.interact() }

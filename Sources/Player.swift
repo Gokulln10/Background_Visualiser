@@ -2,7 +2,7 @@ import AppKit
 import MetalKit
 import SwiftUI
 
-enum Source { case off, preview, connecting, listening }
+enum Source { case off, preview, connecting, listening, ambient }
 enum Panel { case scenes, appearance }
 
 private extension SceneStyle {
@@ -14,7 +14,7 @@ private extension SceneStyle {
 }
 
 final class Player: ObservableObject {
-    @Published var scene: SceneStyle {
+    @Published private(set) var scene: SceneStyle {
         didSet {
             UserDefaults.standard.set(scene.id, forKey: "scene")
             if scene.paletteKey != oldValue.paletteKey { palette = scene.savedPalette }
@@ -28,6 +28,9 @@ final class Player: ObservableObject {
     }
     @Published var intensity = UserDefaults.standard.object(forKey: "intensity") as? Double ?? 1 {
         didSet { UserDefaults.standard.set(intensity, forKey: "intensity") }
+    }
+    @Published var ambientSpeed = UserDefaults.standard.object(forKey: "ambientSpeed") as? Double ?? 1 {
+        didSet { UserDefaults.standard.set(ambientSpeed, forKey: "ambientSpeed") }
     }
     @Published private(set) var source = Source.off
     @Published private(set) var receiving = false
@@ -48,12 +51,13 @@ final class Player: ObservableObject {
         let initial = SceneStyle(rawValue: UserDefaults.standard.integer(forKey: "scene")) ?? .silk
         scene = initial
         palette = initial.savedPalette
+        if initial.isAmbient { source = .ambient }
     }
 
     func interact() {
         if !controls { controls = true }
         hide?.invalidate()
-        guard source == .listening || source == .preview || fullScreen else { return }
+        guard source == .listening || source == .preview || source == .ambient || fullScreen else { return }
         hide = .scheduledTimer(withTimeInterval: 3.0, repeats: false) { [weak self] _ in
             guard let self, self.panel == nil, !self.hovering, self.notice == nil, self.checkResult == nil,
                   self.source != .connecting else { return }
@@ -62,14 +66,24 @@ final class Player: ObservableObject {
     }
 
     func select(_ next: SceneStyle) {
+        if next.isAmbient != scene.isAmbient { stop() }
         scene = next
+        if next.isAmbient { source = .ambient }
         panel = nil
         interact()
     }
 
     func advance(_ change: Int) {
-        let count = SceneStyle.allCases.count
-        select(SceneStyle(rawValue: (scene.id + change + count) % count)!)
+        select(scene.advanced(by: change))
+    }
+
+    func togglePlayback() {
+        if scene.isAmbient {
+            source = source == .ambient ? .off : .ambient
+            interact()
+        } else {
+            listen()
+        }
     }
 
     func stop() {
@@ -87,13 +101,14 @@ final class Player: ObservableObject {
     }
 
     func preview() {
+        if scene.isAmbient { togglePlayback(); return }
         let start = source != .preview
         stop()
         if start { source = .preview }
         interact()
     }
 
-    func listen() {
+    private func listen() {
         if source == .listening || source == .connecting { stop(); return }
         stop()
         let input = SystemAudio()
@@ -123,6 +138,7 @@ final class Player: ObservableObject {
     }
 
     func checkAudio() {
+        guard !scene.isAmbient else { return }
         stop()
         listen()
         checkResult = "Checking Mac audio. Play something within 60 seconds."
@@ -153,6 +169,7 @@ final class VisualRenderer: NSObject, MTKViewDelegate {
     private var samples = [Float](repeating: 0, count: Analyser.size)
     private var lastTime = CACurrentMediaTime()
     private var time: Float = 0
+    private var ambientTime: Double = 0
     private var sampleAge: Float = 0
     private var features = Features()
     private var lastSource: Source = .off
@@ -188,6 +205,13 @@ final class VisualRenderer: NSObject, MTKViewDelegate {
             sampleAge = 0
             dirty = true
         }
+        if player.scene.isAmbient {
+            guard dirty || player.source == .ambient else { return }
+            if player.source == .ambient { ambientTime += Double(dt) * player.ambientSpeed }
+            render(in: view, time: Float(ambientTime), intensity: 1)
+            return
+        }
+
         let gain = Float(player.sensitivity)
         let wasMoving = features.active
         if player.source == .listening, let audio = player.audio {
@@ -235,7 +259,10 @@ final class VisualRenderer: NSObject, MTKViewDelegate {
         guard dirty || moving || wasMoving else { return }
         if moving { time += dt * features.speed * intensity }
         else { features = Features() }
+        render(in: view, time: time, intensity: intensity)
+    }
 
+    private func render(in view: MTKView, time: Float, intensity: Float) {
         guard let pass = view.currentRenderPassDescriptor, let drawable = view.currentDrawable,
               let command = pipeline.queue.makeCommandBuffer() else { return }
         let params = Uniforms(size: view.drawableSize, time: time, scene: player.scene,

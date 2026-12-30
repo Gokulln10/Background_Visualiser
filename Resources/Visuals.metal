@@ -2,7 +2,7 @@
 using namespace metal;
 
 struct Frame {
-    float4 view;   // width, height, integrated motion, scene
+    float4 view;   // width, height, scene time, scene
     float4 sound;  // bass, mids, highs, onset
     float4 accents; // mid and high transients, seconds since kick, wave strength
     float4 motion;  // visual intensity, post-kick contraction
@@ -33,11 +33,15 @@ float2 turn(float2 p, float a) {
     return float2(c*p.x-s*p.y, s*p.x+c*p.y);
 }
 
+float3 paletteAt(constant Frame &f, float u) {
+    float x = saturate(u)*3.;
+    return mix(mix(f.a.rgb, f.b.rgb, saturate(x)), mix(f.c.rgb, f.d.rgb, saturate(x-2.)), saturate(x-1.));
+}
+
 float3 ramp(constant Frame &f, float u) {
     // Bend the palette on attacks, including for monochrome palettes.
     float shift = .18*f.sound.w - .12*f.accents.x + .08*f.accents.y;
-    float x = saturate(u + shift)*3.;
-    return mix(mix(f.a.rgb, f.b.rgb, saturate(x)), mix(f.c.rgb, f.d.rgb, saturate(x-2.)), saturate(x-1.));
+    return paletteAt(f,u + shift);
 }
 
 float specks(float2 uv, float t) {

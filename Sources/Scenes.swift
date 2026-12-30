@@ -2,16 +2,60 @@ import MetalKit
 
 enum SceneStyle: Int, CaseIterable, Identifiable {
     case silk, stars, prism, spectrum, horizon, eclipse, resonance, abstract, strata, bloom, wildfire, riptide
+    case rotor, gateway, beacons, delta
+    case orbit, slipstream, lumen, vortex
+    case ambientSilk, ambientAbstract, ambientWildfire, ambientBloom
     var id: Int { rawValue }
+
+    // Keep separate gallery IDs and saved palettes while sharing each renderer.
+    var artwork: SceneStyle {
+        switch self {
+        case .ambientSilk: .silk
+        case .ambientAbstract: .abstract
+        case .ambientWildfire: .wildfire
+        case .ambientBloom: .bloom
+        default: self
+        }
+    }
+
+    var isAmbient: Bool {
+        switch self {
+        case .orbit, .slipstream, .lumen, .vortex: true
+        default: artwork != self
+        }
+    }
+    static let ambient = allCases.filter(\.isAmbient)
+    static let reactive = allCases.filter { !$0.isAmbient }
+
+    func advanced(by change: Int) -> SceneStyle {
+        // Cycling through the reactive gallery must not stop a listening session.
+        let group = isAmbient ? Self.ambient : Self.reactive
+        let index = group.firstIndex(of: self)!
+        return group[(index + change + group.count) % group.count]
+    }
+
     var name: String {
         ["Silk", "Starfield", "Kaleidoscope", "Spectrum", "Horizon", "Eclipse",
-         "Resonance", "Abstract", "Strata", "Bloom", "Wildfire", "Riptide"][id]
+         "Resonance", "Abstract", "Strata", "Bloom", "Wildfire", "Riptide",
+         "Rotor", "Gateway", "Beacons", "Delta", "Orbit", "Slipstream", "Lumen", "Vortex"][artwork.id]
     }
     var shortcut: String {
         switch self {
         case .bloom: "0"
         case .wildfire: "-"
         case .riptide: "="
+        case .rotor: "r"
+        case .gateway: "g"
+        case .beacons: "b"
+        case .delta: "d"
+        case .orbit: "o"
+        case .slipstream: "s"
+        case .lumen: "l"
+        case .vortex: "v"
+        case .ambientSilk: "k"
+        case .ambientAbstract: "a"
+        case .ambientWildfire: "w"
+        case .ambientBloom: "m"
         default: String(id + 1)
         }
     }
@@ -19,12 +63,16 @@ enum SceneStyle: Int, CaseIterable, Identifiable {
     // The original scenes share one palette. The new studies each start
     // with their gallery colours and remember changes independently.
     var signaturePalette: Palette? {
-        switch self {
+        switch artwork {
         case .strata: .lunar
-        case .bloom: .iris
+        case .bloom, .delta: .iris
         case .wildfire: .ember
         case .riptide: .lagoon
-        default: nil
+        case .rotor, .gateway, .beacons, .lumen: .neon
+        case .orbit: .candy
+        case .slipstream: .glacier
+        case .vortex: .sunset
+        default: isAmbient ? .iris : nil
         }
     }
 }
@@ -37,8 +85,18 @@ struct Palette: Identifiable {
     static let glacier = Palette(name: "Glacier", colors: [0x4832EB, 0x1B87FF, 0x00EACC, 0xC3FFF5])
     static let ember = Palette(name: "Ember", colors: [0xA71C58, 0xFF352B, 0xFF8819, 0xFFDF83])
     static let lagoon = Palette(name: "Lagoon", colors: [0x006A97, 0x00B891, 0x89EA4F, 0xFFF68A])
+    static let neon = Palette(name: "Neon", colors: [0x234EFF, 0x13E4FF, 0xFF1428, 0xFF9F24])
     static let lunar = Palette(name: "Lunar", colors: [0x576377, 0x93A0B6, 0xCBD4E4, 0xFFFFFF])
-    static let all: [Palette] = [.iris, .glacier, .ember, .lagoon, .lunar]
+    static let solar = Palette(name: "Solar", colors: [0xB65309, 0xFF9E0B, 0xFFDA31, 0xFFF6C2])
+    static let rose = Palette(name: "Rose", colors: [0xA20C49, 0xF52164, 0xFF76A1, 0xFFD3D8])
+    static let jade = Palette(name: "Jade", colors: [0x016252, 0x00B965, 0x2EFDB3, 0xC4FFEA])
+    static let violet = Palette(name: "Violet", colors: [0x4319C4, 0x862EFF, 0xC582FF, 0xF2DEFF])
+    static let sunset = Palette(name: "Sunset", colors: [0x37248B, 0xBB397C, 0xFF713E, 0xFFC86C])
+    static let candy = Palette(name: "Candy", colors: [0x0DDCDC, 0xFFF588, 0xFF75BB, 0xA85EFF])
+    static let all: [Palette] = [
+        .iris, .glacier, .ember, .lagoon, .neon, .lunar,
+        .solar, .rose, .jade, .violet, .sunset, .candy
+    ]
 }
 
 struct Uniforms {
@@ -62,11 +120,15 @@ struct Uniforms {
 }
 
 final class ScenePipeline {
+    private static let silence = Features()
     let device: MTLDevice
     let queue: MTLCommandQueue
     let pipeline: MTLRenderPipelineState
     private let resonance: MTLRenderPipelineState
     private let strata, bloom, wildfire, riptide: MTLRenderPipelineState
+    private let rotor, gateway, beacons, delta: MTLRenderPipelineState
+    private let orbit, slipstream, lumen, vortex, motes: MTLRenderPipelineState
+    private let lamps, wires: MTLRenderPipelineState
     private let fireParticles: MTLRenderPipelineState
     private var heat: MTLTexture?
     private let sculpture: MTLTexture
@@ -79,17 +141,25 @@ final class ScenePipeline {
         self.device = device
         self.queue = queue
         let resources = url.deletingLastPathComponent()
-        let files = [url] + ["Resonance", "Abstract", "Strata", "Bloom", "Wildfire", "Riptide"].map {
+        let files = [url] + ["Resonance", "Abstract", "Strata", "Bloom", "Wildfire", "Riptide",
+                             "Neon", "Ambient"].map {
             resources.appendingPathComponent("\($0).metal")
         }
         let code = try files.map { try String(contentsOf: $0, encoding: .utf8) }.joined(separator: "\n")
         let library = try device.makeLibrary(source: code, options: nil)
         abstract = try AbstractRenderer(device: device, library: library)
-        func screen(_ fragment: String, vertex: String = "fullScreen") throws -> MTLRenderPipelineState {
+        func screen(_ fragment: String, vertex: String = "fullScreen",
+                    additive: Bool = false) throws -> MTLRenderPipelineState {
             let spec = MTLRenderPipelineDescriptor()
             spec.vertexFunction = library.makeFunction(name: vertex)
             spec.fragmentFunction = library.makeFunction(name: fragment)
             spec.colorAttachments[0].pixelFormat = .bgra8Unorm
+            if additive {
+                let colour = spec.colorAttachments[0]!
+                colour.isBlendingEnabled = true
+                colour.destinationRGBBlendFactor = .one
+                colour.writeMask = [.red, .green, .blue]
+            }
             return try device.makeRenderPipelineState(descriptor: spec)
         }
         pipeline = try screen("visual")
@@ -98,6 +168,17 @@ final class ScenePipeline {
         bloom = try screen("bloom")
         wildfire = try screen("wildfire")
         riptide = try screen("riptide")
+        rotor = try screen("rotor")
+        gateway = try screen("gateway")
+        beacons = try screen("beacons")
+        delta = try screen("delta")
+        lamps = try screen("lampLight", vertex: "lampVertex", additive: true)
+        wires = try screen("sparkLight", vertex: "wireVertex", additive: true)
+        orbit = try screen("orbit")
+        slipstream = try screen("slipstream")
+        lumen = try screen("lumen")
+        vortex = try screen("vortex")
+        motes = try screen("moteLight", vertex: "moteVertex", additive: true)
 
         let particles = MTLRenderPipelineDescriptor()
         particles.vertexFunction = library.makeFunction(name: "fireVertex")
@@ -132,12 +213,26 @@ final class ScenePipeline {
 
     func encode(_ command: MTLCommandBuffer, pass: MTLRenderPassDescriptor,
                 uniforms: Uniforms, input: Features) {
-        let scene = SceneStyle(rawValue: Int(uniforms.viewport.w))
+        guard let selection = SceneStyle(rawValue: Int(uniforms.viewport.w)) else {
+            preconditionFailure("Invalid scene ID \(uniforms.viewport.w)")
+        }
+        let scene = selection.artwork
+        let input = selection.isAmbient ? Self.silence : input
+        var data = uniforms
+        if scene != selection {
+            // Give the shared shaders a slow drift in scale, twist and light.
+            // No beat, transient, contraction or frequency data reaches them.
+            let t = data.viewport.z
+            data.viewport.w = Float(scene.id)
+            data.sound = SIMD4(0.42 + 0.18*sin(0.39*t), 0.45 + 0.22*cos(0.31*t),
+                               0.35 + 0.15*sin(0.53*t), 0)
+            data.accents = .zero
+            data.motion = .zero
+        }
         if scene == .abstract {
-            abstract.encode(command, pass: pass, uniforms: uniforms, input: input)
+            abstract.encode(command, pass: pass, uniforms: data, input: input)
             return
         }
-        var data = uniforms
         if scene == .wildfire {
             guard let target = pass.colorAttachments[0].texture,
                   encodeHeat(command, target: target, uniforms: &data, input: input) else {
@@ -170,12 +265,44 @@ final class ScenePipeline {
             encoder.setFragmentTexture(heat, index: 0)
         case .riptide:
             encoder.setRenderPipelineState(riptide)
+        case .rotor:
+            encoder.setRenderPipelineState(rotor)
+        case .gateway:
+            encoder.setRenderPipelineState(gateway)
+        case .beacons:
+            encoder.setRenderPipelineState(beacons)
+        case .delta:
+            encoder.setRenderPipelineState(delta)
+        case .orbit:
+            encoder.setRenderPipelineState(orbit)
+        case .slipstream:
+            encoder.setRenderPipelineState(slipstream)
+        case .lumen:
+            encoder.setRenderPipelineState(lumen)
+        case .vortex:
+            encoder.setRenderPipelineState(vortex)
         default: encoder.setRenderPipelineState(pipeline)
         }
-        input.bands.withUnsafeBytes { bytes in
-            encoder.setFragmentBytes(bytes.baseAddress!, length: bytes.count, index: 1)
+        if !scene.isAmbient {
+            input.bands.withUnsafeBytes { bytes in
+                encoder.setFragmentBytes(bytes.baseAddress!, length: bytes.count, index: 1)
+            }
         }
         encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+        if scene == .lumen {
+            encoder.setVertexBytes(&data, length: MemoryLayout<Uniforms>.stride, index: 0)
+            encoder.setRenderPipelineState(motes)
+            encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4, instanceCount: 640)
+        } else if scene == .beacons || scene == .delta {
+            encoder.setVertexBytes(&data, length: MemoryLayout<Uniforms>.stride, index: 0)
+            input.bands.withUnsafeBytes {
+                encoder.setVertexBytes($0.baseAddress!, length: $0.count, index: 1)
+            }
+            // Each Delta pair has twelve cube edges and six tetrahedron edges.
+            encoder.setRenderPipelineState(scene == .beacons ? lamps : wires)
+            encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4,
+                                   instanceCount: scene == .beacons ? 320 : 36 * 18)
+        }
     }
 
     // Accumulate density before applying colour. The coarser mip levels

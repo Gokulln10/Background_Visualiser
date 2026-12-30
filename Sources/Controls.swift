@@ -41,8 +41,10 @@ private struct Thumbnail: View {
 struct Controls: View {
     @ObservedObject var player: Player
     let pipeline: ScenePipeline
+    @State private var browsingAmbient = false
 
     private func toggle(_ panel: Panel) {
+        if panel == .scenes { browsingAmbient = player.scene.isAmbient }
         player.panel = player.panel == panel ? nil : panel
         player.interact()
     }
@@ -104,22 +106,42 @@ struct Controls: View {
     }
 
     private var scenes: some View {
-        let options = SceneStyle.allCases
-        let columns = 4
-        return VStack(spacing: 8) {
-            ForEach(Array(stride(from: 0, to: options.count, by: columns)), id: \.self) { start in
-                sceneRow(options.dropFirst(start).prefix(columns))
+        VStack(spacing: 10) {
+            Picker("Scene type", selection: $browsingAmbient) {
+                Text("Reactive").tag(false)
+                Text("Ambient").tag(true)
+            }
+            .pickerStyle(.segmented).labelsHidden()
+            .frame(width: 250)
+            ViewThatFits(in: .vertical) {
+                sceneGrid(height: 76)
+                sceneGrid(height: 54)
+                sceneGrid(height: 40)
+            }
+            if browsingAmbient {
+                Text("Plays without audio. Selecting a scene stops listening.")
+                    .font(.caption).foregroundStyle(.secondary)
             }
         }
         .padding(13).modifier(Glass())
     }
 
-    private func sceneRow(_ options: ArraySlice<SceneStyle>) -> some View {
+    private func sceneGrid(height: CGFloat) -> some View {
+        let options = browsingAmbient ? SceneStyle.ambient : SceneStyle.reactive
+        let columns = 4
+        return VStack(spacing: 8) {
+            ForEach(Array(stride(from: 0, to: options.count, by: columns)), id: \.self) { start in
+                sceneRow(options.dropFirst(start).prefix(columns), height: height)
+            }
+        }
+    }
+
+    private func sceneRow(_ options: ArraySlice<SceneStyle>, height: CGFloat) -> some View {
         HStack(spacing: 8) {
             ForEach(options) { scene in
                 Button { player.select(scene) } label: {
                     ZStack(alignment: .bottomLeading) {
-                        Thumbnail(scene: scene).frame(width: 130, height: 76).clipped()
+                        Thumbnail(scene: scene).frame(width: 130, height: height).clipped()
                         LinearGradient(colors: [.clear,.black.opacity(0.88)], startPoint: .center, endPoint: .bottom)
                         HStack {
                             Text(scene.name).font(.system(size: 12, weight: .semibold))
@@ -127,54 +149,63 @@ struct Controls: View {
                             if scene == player.scene { Image(systemName: "checkmark.circle.fill") }
                         }.padding(9)
                     }
-                    .frame(width: 130, height: 76)
+                    .frame(width: 130, height: height)
                     .clipShape(RoundedRectangle(cornerRadius: 11))
                     .overlay(RoundedRectangle(cornerRadius: 11).strokeBorder(.white.opacity(scene == player.scene ? 0.97 : 0.15),
                                                                          lineWidth: scene == player.scene ? 2 : 1))
-                }.help("\(scene.name)  (\(scene.shortcut))")
+                }.help("\(scene.name)  (\(scene.shortcut.uppercased()))")
             }
         }
     }
 
     private var appearance: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Text("Colour palette").fontWeight(.semibold)
                 Spacer()
                 Text(player.palette.name).foregroundStyle(.secondary)
             }
-            HStack(spacing: 10) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 6), spacing: 8) {
                 ForEach(Palette.all) { option in
+                    let selected = option.id == player.palette.id
                     Button { player.palette = option } label: {
                         RoundedRectangle(cornerRadius: 9)
                             .fill(option.gradient).frame(height: 32)
                             .overlay {
-                                if option.id == player.palette.id {
-                                    Image(systemName: "checkmark").fontWeight(.bold).shadow(radius: 2)
+                                if selected {
+                                    Image(systemName: "checkmark").font(.system(size: 11, weight: .bold))
+                                        .frame(width: 20, height: 20)
+                                        .background(.black.opacity(0.62), in: Circle())
                                 }
                             }
-                    }.help(option.name).accessibilityLabel(option.name)
+                    }
+                    .help(option.name).accessibilityLabel(option.name)
+                    .accessibilityAddTraits(selected ? .isSelected : [])
                 }
             }
             Divider()
-            HStack {
-                Text("Sensitivity").fontWeight(.semibold)
-                Spacer()
-                Text("\(Int((player.sensitivity*100).rounded()))%").monospacedDigit().foregroundStyle(.secondary)
+            if player.scene.isAmbient {
+                setting("Animation speed", value: $player.ambientSpeed, range: 0.25...2,
+                        help: "Change how quickly the ambient scene moves.")
+            } else {
+                setting("Sensitivity", value: $player.sensitivity, range: 0.25...2.5,
+                        help: "Adjust how strongly the analyser picks up quieter sounds.")
+                setting("Visual intensity", value: $player.intensity, range: 0.25...1.75,
+                        help: "Change how far shapes move and how strongly colours and particles react.")
             }
-            Slider(value: $player.sensitivity, in: 0.25...2.5, step: 0.05)
-                .tint(.white).accessibilityLabel("Sensitivity")
-                .help("Adjust how strongly the analyser picks up quieter sounds.")
-            HStack {
-                Text("Visual intensity").fontWeight(.semibold)
-                Spacer()
-                Text("\(Int((player.intensity*100).rounded()))%").monospacedDigit().foregroundStyle(.secondary)
-            }
-            Slider(value: $player.intensity, in: 0.25...1.75, step: 0.05)
-                .tint(.white).accessibilityLabel("Visual intensity")
-                .help("Change how far shapes move and how strongly colours and particles react.")
         }
         .frame(width: 300).padding(20).modifier(Glass())
+    }
+
+    @ViewBuilder
+    private func setting(_ title: String, value: Binding<Double>, range: ClosedRange<Double>, help: String) -> some View {
+        HStack {
+            Text(title).fontWeight(.semibold)
+            Spacer()
+            Text("\(Int((value.wrappedValue*100).rounded()))%").monospacedDigit().foregroundStyle(.secondary)
+        }
+        Slider(value: value, in: range, step: 0.05)
+            .tint(.white).accessibilityLabel(title).help(help)
     }
 
     private var separator: some View { Rectangle().fill(.white.opacity(0.15)).frame(width: 1, height: 24) }
@@ -189,16 +220,18 @@ struct Controls: View {
                     Image(systemName: player.panel == .scenes ? "chevron.down" : "chevron.up")
                         .font(.system(size: 10, weight: .bold)).opacity(0.65)
                 }.padding(.horizontal, 9).frame(height: 40)
-            }.help("Choose a scene (1–9, 0, -, = or arrow keys)")
+            }.help("Choose a reactive or ambient scene (arrow keys to cycle)")
             separator
             Button { toggle(.appearance) } label: {
                 HStack(spacing: 9) {
                     Circle().fill(player.palette.gradient).frame(width: 19, height: 19)
                     Image(systemName: "slider.horizontal.3").font(.system(size: 16))
                 }.padding(.horizontal, 10).frame(height: 40)
-            }.help("Colour, sensitivity and intensity").accessibilityLabel("Colour, sensitivity and intensity")
+            }
+            .help(player.scene.isAmbient ? "Colour and animation speed" : "Colour, sensitivity and intensity")
+            .accessibilityLabel(player.scene.isAmbient ? "Colour and animation speed" : "Colour, sensitivity and intensity")
             separator
-            if player.source == .off || player.source == .preview {
+            if !player.scene.isAmbient && (player.source == .off || player.source == .preview) {
                 Button { player.preview() } label: {
                     HStack(spacing: 7) {
                         Image(systemName: player.source == .preview ? "stop.fill" : "play.fill").font(.system(size: 11))
@@ -206,9 +239,12 @@ struct Controls: View {
                     }.padding(.horizontal, 10).frame(height: 40)
                 }.help("Preview reactions without sound (P)")
             }
-            Button { player.listen() } label: {
+            Button { player.togglePlayback() } label: {
                 HStack(spacing: 8) {
-                    if player.source == .listening {
+                    if player.scene.isAmbient {
+                        Image(systemName: player.source == .ambient ? "pause.fill" : "play.fill")
+                        Text(player.source == .ambient ? "Pause" : "Resume")
+                    } else if player.source == .listening {
                         Circle().fill(player.receiving ? .mint : .orange).frame(width: 8, height: 8)
                         Text(player.receiving ? "Listening" : "Waiting for audio")
                         Image(systemName: "stop.fill").font(.system(size: 11))
@@ -223,7 +259,8 @@ struct Controls: View {
                 .padding(.horizontal, 16).frame(height: 38)
                 .background(player.source == .listening ? Color.white.opacity(0.10) : .white, in: Capsule())
             }
-            .help(player.source == .listening ? "Stop listening (Space)" : "Listen to Mac audio (Space)")
+            .help(player.scene.isAmbient ? "Pause or resume animation (Space)" :
+                  (player.source == .listening ? "Stop listening (Space)" : "Listen to Mac audio (Space)"))
             Button { player.window?.toggleFullScreen(nil) } label: {
                 Image(systemName: player.fullScreen ? "arrow.down.forward.and.arrow.up.backward" :
                         "arrow.up.left.and.arrow.down.right")

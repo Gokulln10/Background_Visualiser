@@ -5,12 +5,23 @@ import SwiftUI
 enum Source { case off, preview, connecting, listening }
 enum Panel { case scenes, appearance }
 
-final class Player: ObservableObject {
-    @Published var scene = SceneStyle(rawValue: UserDefaults.standard.integer(forKey: "scene")) ?? .silk {
-        didSet { UserDefaults.standard.set(scene.id, forKey: "scene") }
+private extension SceneStyle {
+    var paletteKey: String { signaturePalette == nil ? "palette" : "palette.\(id)" }
+    var savedPalette: Palette {
+        let saved = UserDefaults.standard.string(forKey: paletteKey)
+        return Palette.all.first { $0.name == saved } ?? signaturePalette ?? .iris
     }
-    @Published var palette = Palette.all.first { $0.name == UserDefaults.standard.string(forKey: "palette") } ?? Palette.all[0] {
-        didSet { UserDefaults.standard.set(palette.name, forKey: "palette") }
+}
+
+final class Player: ObservableObject {
+    @Published var scene: SceneStyle {
+        didSet {
+            UserDefaults.standard.set(scene.id, forKey: "scene")
+            if scene.paletteKey != oldValue.paletteKey { palette = scene.savedPalette }
+        }
+    }
+    @Published var palette: Palette {
+        didSet { UserDefaults.standard.set(palette.name, forKey: scene.paletteKey) }
     }
     @Published var sensitivity = UserDefaults.standard.object(forKey: "gain") as? Double ?? 1 {
         didSet { UserDefaults.standard.set(sensitivity, forKey: "gain") }
@@ -32,6 +43,12 @@ final class Player: ObservableObject {
     private let setup = DispatchQueue(label: "Overtone.audioSetup", qos: .userInitiated)
     private var checkTimer: Timer?
     @Published var checkResult: String?
+
+    init() {
+        let initial = SceneStyle(rawValue: UserDefaults.standard.integer(forKey: "scene")) ?? .silk
+        scene = initial
+        palette = initial.savedPalette
+    }
 
     func interact() {
         if !controls { controls = true }

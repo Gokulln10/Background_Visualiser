@@ -28,11 +28,14 @@ enum Render {
             return bytes
         }
 
+        let shortcuts = SceneStyle.allCases.map(\.shortcut)
+        precondition(shortcuts.allSatisfy { $0.count == 1 } && Set(shortcuts).count == shortcuts.count,
+                     "Scene shortcuts must be unique single keys")
         for scene in SceneStyle.allCases {
             // Freeze the clock so any differences come from the audio alone.
-            let lunar = Palette.all.last!
+            let lunar = Palette.lunar
             let reference = try draw(scene, Features(), time: 2.5, palette: lunar)
-            if scene == .resonance || scene == .abstract {
+            if [.resonance, .abstract, .strata, .bloom, .wildfire, .riptide].contains(scene) {
                 // Hold energy steady and move the active frequency bands.
                 var notes = Features()
                 notes.mids = 0.42
@@ -44,7 +47,20 @@ enum Render {
                     $0 + (abs(Int(low[$1]) - Int(high[$1])) > 8 ? 1 : 0)
                 }
                 precondition(changed > width*height/100, "\(scene.name) lost its frequency response")
-                let recoloured = try draw(scene, notes, time: 2.5, palette: Palette.all[0])
+                if scene == .riptide {
+                    // A sustained chord should flow between kicks, not jump to a new pattern.
+                    func movement(after dt: Float) throws -> Int {
+                        let frame = try draw(scene, notes, time: 2.5 + dt, palette: lunar)
+                        return stride(from: 1, to: high.count, by: 4).reduce(0) {
+                            $0 + abs(Int(frame[$1]) - Int(high[$1]))
+                        }
+                    }
+                    let step = try movement(after: 1.0 / 60)
+                    let drift = try movement(after: 0.5)
+                    precondition(step > 0 && drift > 2*step && drift > width*height*3,
+                                 "Riptide should flow continuously with a held note")
+                }
+                let recoloured = try draw(scene, notes, time: 2.5, palette: .iris)
                 precondition(recoloured != high, "\(scene.name) ignored the palette")
                 let reset = try draw(scene, Features(), time: 2.5, palette: lunar)
                 precondition(reset == reference, "\(scene.name) changed at rest")
@@ -96,7 +112,7 @@ enum Render {
                         features.bands[i] = 0.45 + 0.25 * sin(Float(i)*0.4) + 0.12*cos(Float(i)*17)
                     }
                 }
-                let bytes = try draw(scene, features, time: live ? 7.8 : 0, palette: Palette.all[0])
+                let bytes = try draw(scene, features, time: live ? 7.8 : 0, palette: scene.signaturePalette ?? .iris)
                 let image = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: width, pixelsHigh: height,
                     bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
                     colorSpaceName: .deviceRGB, bytesPerRow: width*4, bitsPerPixel: 32)!

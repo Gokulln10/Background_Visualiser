@@ -104,9 +104,12 @@ struct Controls: View {
     }
 
     private var scenes: some View {
-        VStack(spacing: 8) {
-            sceneRow(SceneStyle.allCases.prefix(4))
-            sceneRow(SceneStyle.allCases.dropFirst(4))
+        let options = SceneStyle.allCases
+        let columns = 4
+        return VStack(spacing: 8) {
+            ForEach(Array(stride(from: 0, to: options.count, by: columns)), id: \.self) { start in
+                sceneRow(options.dropFirst(start).prefix(columns))
+            }
         }
         .padding(13).modifier(Glass())
     }
@@ -116,7 +119,7 @@ struct Controls: View {
             ForEach(options) { scene in
                 Button { player.select(scene) } label: {
                     ZStack(alignment: .bottomLeading) {
-                        Thumbnail(scene: scene).frame(width: 130, height: 82).clipped()
+                        Thumbnail(scene: scene).frame(width: 130, height: 76).clipped()
                         LinearGradient(colors: [.clear,.black.opacity(0.88)], startPoint: .center, endPoint: .bottom)
                         HStack {
                             Text(scene.name).font(.system(size: 12, weight: .semibold))
@@ -124,11 +127,11 @@ struct Controls: View {
                             if scene == player.scene { Image(systemName: "checkmark.circle.fill") }
                         }.padding(9)
                     }
-                    .frame(width: 130, height: 82)
+                    .frame(width: 130, height: 76)
                     .clipShape(RoundedRectangle(cornerRadius: 11))
                     .overlay(RoundedRectangle(cornerRadius: 11).strokeBorder(.white.opacity(scene == player.scene ? 0.97 : 0.15),
                                                                          lineWidth: scene == player.scene ? 2 : 1))
-                }.help("\(scene.name)  (\(scene.id+1))")
+                }.help("\(scene.name)  (\(scene.shortcut))")
             }
         }
     }
@@ -186,7 +189,7 @@ struct Controls: View {
                     Image(systemName: player.panel == .scenes ? "chevron.down" : "chevron.up")
                         .font(.system(size: 10, weight: .bold)).opacity(0.65)
                 }.padding(.horizontal, 9).frame(height: 40)
-            }.help("Choose a scene (1–\(SceneStyle.allCases.count) or arrow keys)")
+            }.help("Choose a scene (1–9, 0, -, = or arrow keys)")
             separator
             Button { toggle(.appearance) } label: {
                 HStack(spacing: 9) {

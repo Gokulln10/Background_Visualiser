@@ -1,22 +1,44 @@
 import MetalKit
 
 enum SceneStyle: Int, CaseIterable, Identifiable {
-    case silk, stars, prism, spectrum, horizon, eclipse, resonance, abstract
+    case silk, stars, prism, spectrum, horizon, eclipse, resonance, abstract, strata, bloom, wildfire, riptide
     var id: Int { rawValue }
-    var name: String { ["Silk", "Starfield", "Kaleidoscope", "Spectrum", "Horizon", "Eclipse", "Resonance", "Abstract"][id] }
+    var name: String {
+        ["Silk", "Starfield", "Kaleidoscope", "Spectrum", "Horizon", "Eclipse",
+         "Resonance", "Abstract", "Strata", "Bloom", "Wildfire", "Riptide"][id]
+    }
+    var shortcut: String {
+        switch self {
+        case .bloom: "0"
+        case .wildfire: "-"
+        case .riptide: "="
+        default: String(id + 1)
+        }
+    }
+
+    // The original scenes share one palette. The new studies each start
+    // with their gallery colours and remember changes independently.
+    var signaturePalette: Palette? {
+        switch self {
+        case .strata: .lunar
+        case .bloom: .iris
+        case .wildfire: .ember
+        case .riptide: .lagoon
+        default: nil
+        }
+    }
 }
 
 struct Palette: Identifiable {
     let name: String
     let colors: [Int]
     var id: String { name }
-    static let all = [
-        Palette(name: "Iris", colors: [0x2874FF, 0x843AFF, 0xFF399D, 0xFFAB70]),
-        Palette(name: "Glacier", colors: [0x4832EB, 0x1B87FF, 0x00EACC, 0xC3FFF5]),
-        Palette(name: "Ember", colors: [0xA71C58, 0xFF352B, 0xFF8819, 0xFFDF83]),
-        Palette(name: "Lagoon", colors: [0x006A97, 0x00B891, 0x89EA4F, 0xFFF68A]),
-        Palette(name: "Lunar", colors: [0x576377, 0x93A0B6, 0xCBD4E4, 0xFFFFFF])
-    ]
+    static let iris = Palette(name: "Iris", colors: [0x2874FF, 0x843AFF, 0xFF399D, 0xFFAB70])
+    static let glacier = Palette(name: "Glacier", colors: [0x4832EB, 0x1B87FF, 0x00EACC, 0xC3FFF5])
+    static let ember = Palette(name: "Ember", colors: [0xA71C58, 0xFF352B, 0xFF8819, 0xFFDF83])
+    static let lagoon = Palette(name: "Lagoon", colors: [0x006A97, 0x00B891, 0x89EA4F, 0xFFF68A])
+    static let lunar = Palette(name: "Lunar", colors: [0x576377, 0x93A0B6, 0xCBD4E4, 0xFFFFFF])
+    static let all: [Palette] = [.iris, .glacier, .ember, .lagoon, .lunar]
 }
 
 struct Uniforms {
@@ -44,6 +66,9 @@ final class ScenePipeline {
     let queue: MTLCommandQueue
     let pipeline: MTLRenderPipelineState
     private let resonance: MTLRenderPipelineState
+    private let strata, bloom, wildfire, riptide: MTLRenderPipelineState
+    private let fireParticles: MTLRenderPipelineState
+    private var heat: MTLTexture?
     private let sculpture: MTLTexture
     private let abstract: AbstractRenderer
 
@@ -54,18 +79,34 @@ final class ScenePipeline {
         self.device = device
         self.queue = queue
         let resources = url.deletingLastPathComponent()
-        let files = [url, resources.appendingPathComponent("Resonance.metal"),
-                     resources.appendingPathComponent("Abstract.metal")]
+        let files = [url] + ["Resonance", "Abstract", "Strata", "Bloom", "Wildfire", "Riptide"].map {
+            resources.appendingPathComponent("\($0).metal")
+        }
         let code = try files.map { try String(contentsOf: $0, encoding: .utf8) }.joined(separator: "\n")
         let library = try device.makeLibrary(source: code, options: nil)
         abstract = try AbstractRenderer(device: device, library: library)
-        let spec = MTLRenderPipelineDescriptor()
-        spec.vertexFunction = library.makeFunction(name: "fullScreen")
-        spec.fragmentFunction = library.makeFunction(name: "visual")
-        spec.colorAttachments[0].pixelFormat = .bgra8Unorm
-        pipeline = try device.makeRenderPipelineState(descriptor: spec)
-        spec.fragmentFunction = library.makeFunction(name: "resonance")
-        resonance = try device.makeRenderPipelineState(descriptor: spec)
+        func screen(_ fragment: String, vertex: String = "fullScreen") throws -> MTLRenderPipelineState {
+            let spec = MTLRenderPipelineDescriptor()
+            spec.vertexFunction = library.makeFunction(name: vertex)
+            spec.fragmentFunction = library.makeFunction(name: fragment)
+            spec.colorAttachments[0].pixelFormat = .bgra8Unorm
+            return try device.makeRenderPipelineState(descriptor: spec)
+        }
+        pipeline = try screen("visual")
+        resonance = try screen("resonance")
+        strata = try screen("strataContour", vertex: "strataVertex")
+        bloom = try screen("bloom")
+        wildfire = try screen("wildfire")
+        riptide = try screen("riptide")
+
+        let particles = MTLRenderPipelineDescriptor()
+        particles.vertexFunction = library.makeFunction(name: "fireVertex")
+        particles.fragmentFunction = library.makeFunction(name: "fireHeat")
+        let density = particles.colorAttachments[0]!
+        density.pixelFormat = .r16Float
+        density.isBlendingEnabled = true
+        density.destinationRGBBlendFactor = .one
+        fireParticles = try device.makeRenderPipelineState(descriptor: particles)
 
         // Sculpt the fixed, front-facing surface once. The scene reuses its
         // normals and depth for dynamic reflections, refraction and rim light.
@@ -91,24 +132,82 @@ final class ScenePipeline {
 
     func encode(_ command: MTLCommandBuffer, pass: MTLRenderPassDescriptor,
                 uniforms: Uniforms, input: Features) {
-        if uniforms.viewport.w == Float(SceneStyle.abstract.id) {
+        let scene = SceneStyle(rawValue: Int(uniforms.viewport.w))
+        if scene == .abstract {
             abstract.encode(command, pass: pass, uniforms: uniforms, input: input)
             return
         }
-        guard let encoder = command.makeRenderCommandEncoder(descriptor: pass) else { return }
         var data = uniforms
-        if uniforms.viewport.w == Float(SceneStyle.resonance.id) {
+        if scene == .wildfire {
+            guard let target = pass.colorAttachments[0].texture,
+                  encodeHeat(command, target: target, uniforms: &data, input: input) else {
+                NSLog("Could not render Wildfire particles.")
+                return
+            }
+        }
+        guard let encoder = command.makeRenderCommandEncoder(descriptor: pass) else { return }
+        defer { encoder.endEncoding() }
+        encoder.setFragmentBytes(&data, length: MemoryLayout<Uniforms>.stride, index: 0)
+        switch scene {
+        case .strata:
+            encoder.setRenderPipelineState(strata)
+            encoder.setVertexBytes(&data, length: MemoryLayout<Uniforms>.stride, index: 0)
+            input.bands.withUnsafeBytes {
+                encoder.setVertexBytes($0.baseAddress!, length: $0.count, index: 1)
+            }
+            var grid = SIMD2<UInt32>(512, 122)
+            encoder.setVertexBytes(&grid, length: MemoryLayout<SIMD2<UInt32>>.stride, index: 2)
+            encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 2 * (Int(grid.x) + 1),
+                                   instanceCount: Int(grid.y) + 1)
+            return
+        case .resonance:
             encoder.setRenderPipelineState(resonance)
             encoder.setFragmentTexture(sculpture, index: 0)
-        } else {
-            encoder.setRenderPipelineState(pipeline)
+        case .bloom:
+            encoder.setRenderPipelineState(bloom)
+        case .wildfire:
+            encoder.setRenderPipelineState(wildfire)
+            encoder.setFragmentTexture(heat, index: 0)
+        case .riptide:
+            encoder.setRenderPipelineState(riptide)
+        default: encoder.setRenderPipelineState(pipeline)
         }
-        encoder.setFragmentBytes(&data, length: MemoryLayout<Uniforms>.stride, index: 0)
         input.bands.withUnsafeBytes { bytes in
             encoder.setFragmentBytes(bytes.baseAddress!, length: bytes.count, index: 1)
         }
         encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+    }
+
+    // Accumulate density before applying colour. The coarser mip levels
+    // supply the glow without an additional full-size blur target.
+    private func encodeHeat(_ command: MTLCommandBuffer, target: MTLTexture,
+                            uniforms: inout Uniforms, input: Features) -> Bool {
+        if heat?.width != target.width || heat?.height != target.height {
+            let spec = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .r16Float,
+                width: target.width, height: target.height, mipmapped: true)
+            spec.storageMode = .private
+            spec.usage = [.renderTarget, .shaderRead]
+            heat = device.makeTexture(descriptor: spec)
+        }
+        guard let heat else { return false }
+        let pass = MTLRenderPassDescriptor()
+        pass.colorAttachments[0].texture = heat
+        pass.colorAttachments[0].loadAction = .clear
+        pass.colorAttachments[0].storeAction = .store
+        guard let encoder = command.makeRenderCommandEncoder(descriptor: pass) else { return false }
+        encoder.setRenderPipelineState(fireParticles)
+        encoder.setVertexBytes(&uniforms, length: MemoryLayout<Uniforms>.stride, index: 0)
+        input.bands.withUnsafeBytes {
+            encoder.setVertexBytes($0.baseAddress!, length: $0.count, index: 1)
+        }
+        var count = UInt32(min(460800, max(90000, target.width * target.height / 2)))
+        encoder.setVertexBytes(&count, length: MemoryLayout<UInt32>.stride, index: 2)
+        encoder.drawPrimitives(type: .point, vertexStart: 0, vertexCount: Int(count))
         encoder.endEncoding()
+        guard let blit = command.makeBlitCommandEncoder() else { return false }
+        blit.generateMipmaps(for: heat)
+        blit.endEncoding()
+        return true
     }
 }
 

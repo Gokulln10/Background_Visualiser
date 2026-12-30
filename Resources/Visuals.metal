@@ -56,6 +56,15 @@ float bandAt(constant float *bands, float u) {
     return mix(bands[i],bands[min(63,i+1)],fract(index));
 }
 
+float bell(float x) { return exp(-x*x); }
+
+// Broaden narrow spectral peaks so neighbouring contours and petals
+// deform together rather than breaking into 64 separate strips.
+float smoothNote(constant float *bands, float u, float gain) {
+    float level = .5*bandAt(bands,u)+.25*(bandAt(bands,u-.025)+bandAt(bands,u+.025));
+    return tanh(level*gain);
+}
+
 float3 silk(float2 p, float t, float4 s, constant Frame &f, constant float *bands) {
     float3 col = float3(.014,.014,.045);
     float2 q = turn(p, -.24 + .09*sin(.23*t));

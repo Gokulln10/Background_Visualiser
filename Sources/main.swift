@@ -58,7 +58,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             else { return false }
         default:
             let key = event.charactersIgnoringModifiers?.lowercased() ?? ""
-            if let number = Int(key), let scene = SceneStyle(rawValue: number - 1) { player.select(scene) }
+            if let scene = SceneStyle.allCases.first(where: { $0.shortcut == key }) { player.select(scene) }
             else if key == " " { if !event.isARepeat { player.listen() } }
             else if key == "p" { if !event.isARepeat { player.preview() } }
             else if key == "f" { if !event.isARepeat { window.toggleFullScreen(nil) } }
@@ -78,7 +78,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let view = NSMenu(title: "View")
         main.addItem(withTitle: "", action: nil, keyEquivalent: "").submenu = view
         for scene in SceneStyle.allCases {
-            let item = view.addItem(withTitle: scene.name, action: #selector(selectScene(_:)), keyEquivalent: String(scene.id+1))
+            let item = view.addItem(withTitle: scene.name, action: #selector(selectScene(_:)), keyEquivalent: scene.shortcut)
             item.target = self
             item.tag = scene.id
         }

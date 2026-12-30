@@ -14,6 +14,7 @@ vertex float4 fullScreen(uint i [[vertex_id]]) {
 }
 
 constant float pi = 3.14159265;
+constant float tau = 6.28318530718;
 float hash(float2 p) {
     float3 p3 = fract(p.xyx * float3(.1031,.1030,.0973));
     p3 += dot(p3, p3.yzx + 33.33);

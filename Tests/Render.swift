@@ -32,6 +32,23 @@ enum Render {
             // Freeze the clock so any differences come from the audio alone.
             let lunar = Palette.all.last!
             let reference = try draw(scene, Features(), time: 2.5, palette: lunar)
+            if scene == .resonance || scene == .abstract {
+                // Hold energy steady and move the active frequency bands.
+                var notes = Features()
+                notes.mids = 0.42
+                notes.bands[10...18] = ArraySlice(repeating: 0.85, count: 9)
+                let low = try draw(scene, notes, time: 2.5, palette: lunar)
+                notes.bands.reverse()
+                let high = try draw(scene, notes, time: 2.5, palette: lunar)
+                let changed = stride(from: 1, to: high.count, by: 4).reduce(0) {
+                    $0 + (abs(Int(low[$1]) - Int(high[$1])) > 8 ? 1 : 0)
+                }
+                precondition(changed > width*height/100, "\(scene.name) lost its frequency response")
+                let recoloured = try draw(scene, notes, time: 2.5, palette: Palette.all[0])
+                precondition(recoloured != high, "\(scene.name) ignored the palette")
+                let reset = try draw(scene, Features(), time: 2.5, palette: lunar)
+                precondition(reset == reference, "\(scene.name) changed at rest")
+            }
             // Isolate the kick envelope over a held chord. Measure lit pixels
             // above background before and after the initial expansion.
             func footprint(age: Float, strength: Float) throws -> Int {
@@ -86,7 +103,8 @@ enum Render {
                 let pixels = image.bitmapData!
                 var brightness = 0
                 for i in stride(from: 0, to: bytes.count, by: 4) {
-                    pixels[i] = bytes[i+2]; pixels[i+1] = bytes[i+1]; pixels[i+2] = bytes[i]; pixels[i+3] = 255
+                    precondition(bytes[i+3] == 255, "Unexpected transparency in \(scene.name)")
+                    pixels[i] = bytes[i+2]; pixels[i+1] = bytes[i+1]; pixels[i+2] = bytes[i]; pixels[i+3] = bytes[i+3]
                     brightness += Int(bytes[i+1])
                 }
                 precondition(brightness > width*height && brightness < width*height*240)

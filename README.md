@@ -1,12 +1,12 @@
 # Overtone
 
-Overtone turns the music playing on your Mac into six animated scenes. Bass, percussion and rhythm drive the motion in real time. Use a resizable window or go full screen. When playback stops, the scene settles into a still image.
+Overtone turns the music playing on your Mac into eight animated scenes. Bass, percussion and rhythm drive the motion in real time. Use a resizable window or go full screen. When playback stops, the scene settles into a still image.
 
-| Silk | Starfield | Kaleidoscope |
-| :---: | :---: | :---: |
-| ![Silk ribbons](Resources/scene-0.png) | ![Starfield](Resources/scene-1.png) | ![Kaleidoscope](Resources/scene-2.png) |
-| **Spectrum** | **Horizon** | **Eclipse** |
-| ![Spectrum bars](Resources/scene-3.png) | ![Horizon](Resources/scene-4.png) | ![Eclipse](Resources/scene-5.png) |
+| Silk | Starfield | Kaleidoscope | Spectrum |
+| :---: | :---: | :---: | :---: |
+| ![Silk ribbons](Resources/scene-0.png) | ![Starfield](Resources/scene-1.png) | ![Kaleidoscope](Resources/scene-2.png) | ![Spectrum bars](Resources/scene-3.png) |
+| **Horizon** | **Eclipse** | **Resonance** | **Abstract** |
+| ![Horizon](Resources/scene-4.png) | ![Eclipse](Resources/scene-5.png) | ![Resonance](Resources/scene-6.png) | ![Abstract](Resources/scene-7.png) |
 
 ## Get started
 
@@ -15,7 +15,7 @@ The downloadable build runs on **Apple silicon Macs with macOS 14.2 or later**.
 1. Open [Releases](https://github.com/Gokulln10/Background_Visualiser/releases) and download the ZIP ending in `macOS-arm64.zip` under **Assets**.
 2. Unzip it, move **Overtone.app** to Applications and open it.
 3. Try **Preview** for a silent demo, or play music and click **Start listening**. Allow system audio access when macOS asks. Overtone analyses audio on your Mac and saves no recordings.
-4. Press **1–6** to choose a scene and **F** for full screen. Click **Listening** to stop audio analysis.
+4. Press **1–8** to choose a scene and **F** for full screen. Click **Listening** to stop audio analysis.
 
 The app is signed locally with an ad hoc signature and has no Apple notarization. macOS may block a downloaded copy. See [Apple’s guide to opening downloaded apps](https://support.apple.com/en-us/102445) or [build from source](#build-from-source).
 
@@ -35,7 +35,7 @@ To build without launching, run `make app`. The app is written to `build/Overton
 | --- | --- |
 | Start or stop listening | Space |
 | Start or stop silent preview | P |
-| Switch scene | Left / Right or 1–6 |
+| Switch scene | Left / Right or 1–8 |
 | Toggle full screen | F |
 | Dismiss an open panel or exit full screen | Esc |
 | Check audio for up to 60 seconds | ⌘T |
@@ -58,6 +58,8 @@ Bass attacks and distinct drum strikes expand the scene and send out a ripple. T
 | Spectrum | 64 columns show frequency energy from low to high over a reflected baseline. |
 | Horizon | Bass enlarges the sun, mids lift the terrain and beats illuminate the grid. |
 | Eclipse | A ring pulses around a dark centre, with moving filaments and dust. |
+| Resonance | Beats send rings out from a chrome face. Mids sweep light across it, and highs brighten the radial streaks. |
+| Abstract | Bass expands a rotating three-dimensional knot. Mids twist its folds, and highs light up the filaments and sparks. |
 
 ## Audio and privacy
 
@@ -71,11 +73,11 @@ Run `make package` to build a separate release copy for the current architecture
 
 - `make test` checks the 1 ms clock, variable callback sizes, buffer ordering and recovery, frequency separation, quiet-to-loud contrast, silence, onset detection and decay. It checks alternating kicks down to 100 ms apart at 44.1, 48 and 96 kHz. At 48 kHz it also requires exactly one trigger per kick across 360 alternating attacks spaced 125–325 ms apart, and checks for unwanted repeats on 14 slowly varying tones. The percussion tests cover 480 attacks across four combinations of noise bursts and bass, 240 isolated clicks and pitched sounds, quiet follow-ups, timing jitter, subdivisions, skipped beats and tempo changes.
 - `make stress` runs two silent tests of 5,760 programmed kicks each over 16 bass pitches. One covers 100–205 ms spacing and the other covers 125–325 ms. It checks 3,456 hits in isolated pairs with different accent orders and 1,344 softer follow-ups over changing bass, spaced 155–215 ms apart. It checks for false repeats after 4,400 single kicks over sustained bass, on 1,300 pairs of sustained notes and on 148 slowly varying tones at four sensitivity settings.
-- `make render` compiles the Metal shaders, checks the lit area during expansion and contraction, compares each scene’s response to three frequency ranges at two intensity settings with time held still, and produces idle and simulated live PNGs of all six scenes in `build/`. Requires access to the GPU.
+- `make render` compiles the Metal shaders, checks the lit area during expansion and contraction, compares each scene’s response to three frequency ranges at two intensity settings with time held still, and produces idle and simulated live PNGs of all eight scenes in `build/`. Requires access to the GPU.
 - `Sources/Analysis.swift` uses Accelerate for a windowed FFT. It measures midrange and high-frequency attacks separately.
-- `Sources/BeatTracker.swift` combines bass and percussion on one clock for all six scenes. It compares the current bass level with recent peaks, estimates typical fluctuations and looks for a dip and a renewed rise between attacks. Once it hears percussion, it raises the threshold for weak bass fluctuations and checks a separate 25 ms energy measurement for masked attacks. It also checks for repeated oscillations from sustained notes. The minimum beat interval is 88 ms. In a percussive mix, a new hit within 111 ms must have a strong rise in both bass measurements.
+- `Sources/BeatTracker.swift` combines bass and percussion on one clock for all eight scenes. It compares the current bass level with recent peaks, estimates typical fluctuations and looks for a dip and a renewed rise between attacks. Once it hears percussion, it raises the threshold for weak bass fluctuations and checks a separate 25 ms energy measurement for masked attacks. It also checks for repeated oscillations from sustained notes. The minimum beat interval is 88 ms. In a percussive mix, a new hit within 111 ms must have a strong rise in both bass measurements.
 - `Sources/Percussion.swift` looks for simultaneous rises around 830, 2,550 and 6,500 Hz. It filters out single tones and clicks and groups a drum edge with the slower bass rise. The last six intervals provide supporting evidence for repeated, half-length and double-length gaps. Timing support expires after a 900 ms gap. A separate check looks for repeating drum strikes even when bass notes fall between them. For a masked strike on this pattern, the percussion detector gives bass 27 ms to trigger the same pulse first. See the [live comparison](Tests/LiveResults.md) for results and limitations.
-- `Resources/Visuals.metal` contains the six fragment shaders. Scene previews in Resources are scaled copies of the simulated live renders.
+- `Resources/Visuals.metal` contains the first six scenes and shared shader functions. `Resources/Resonance.metal` generates a surface texture once and uses it to render moving reflections on each frame. `Resources/Abstract.metal` builds a trefoil from triangle strips and uses depth testing to keep its glowing filaments and sparks behind the folds they pass under. The gallery thumbnails are simulated live renders.
 
 ### Publish a release
 
